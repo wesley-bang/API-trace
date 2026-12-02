@@ -7,7 +7,9 @@ up: almost nothing when it is still active, the SR/grant wait in connected-mode 
 connection setup (tens to hundreds of ms) once the network has released the connection to RRC_IDLE.
 Probes are uplink TCP segments (data, SYN, FIN, keep-alive) with the server ACK that Wireshark matches to
 them (tcp.analysis.ack_rtt), and DNS queries with their responses. The idle gap is the time since the
-previous WAN packet in either direction; multicast, broadcast and link-local packets are ignored.
+previous WAN packet in either direction, measured before the first packet of the uplink burst the probe
+belongs to (a request is often several back-to-back segments acked once); multicast, broadcast and
+link-local packets are ignored.
 Sessions are read in the order given; the gap before a session's first packet is taken from the end of the
 previous session's capture (marked "~", since nothing was captured in between).
 
@@ -24,6 +26,7 @@ from pathlib import Path
 
 from dumpcap_capture import find_tool
 
+BURST_S = 0.02  # uplink packets closer than this count as one burst
 BUCKETS = [(0, 0.1, "<0.1 s"), (0.1, 1, "0.1-1 s"), (1, 5, "1-5 s"), (5, 10, "5-10 s"), (10, 1e9, ">10 s")]
 FIELDS = ["frame.number", "frame.time_epoch", "ip.src", "ip.dst", "tcp.len", "tcp.flags.syn", "tcp.flags.fin",
           "tcp.analysis.acks_frame", "tcp.analysis.ack_rtt", "dns.id", "dns.flags.response"]
@@ -60,6 +63,10 @@ def probes(rows, prev_end):
     by_frame = {r["frame.number"]: i for i, r in enumerate(rows)}
 
     def gap(i):
+        # A request often leaves as several back-to-back segments and the server acks only the last one,
+        # so measure the idle time before the first segment of that uplink burst.
+        while i > 0 and rows[i - 1]["ip.src"] == local and rows[i]["t"] - rows[i - 1]["t"] < BURST_S:
+            i -= 1
         if i > 0:
             return rows[i]["t"] - rows[i - 1]["t"], False
         return (rows[0]["t"] - prev_end, True) if prev_end else (None, True)

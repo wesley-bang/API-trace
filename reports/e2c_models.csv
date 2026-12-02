@@ -1,0 +1,8 @@
+session,provider,model,resolved,requests,ok,no_text,truncated,ttfb_ms,ttft_ms,total_ms,event_gap_p50_ms,event_gap_p90_ms,chars_per_text_event,body_bytes_per_char,text_chars_per_s,output_tokens,drx_added_ttft_ms,drx_delay_mean_ms,drx_delay_p95_ms,drx_delayed_pkt_pct,drx_energy_j
+20261203_015610_e2c_gpt-5.4-nano,openai,gpt-5.4-nano,gpt-5.4-nano-2026-03-17,18,18,0,0,845.71,845.9,3037.67,6.69,20.57,3.85,155.04,642.87,294.0,153.0,11.63,55.8,9.85,1.94
+20261203_015821_e2c_gemma-4-31b-it,gemini,gemma-4-31b-it,gemma-4-31b-it,18,18,0,0,1147.78,16538.49,23702.33,640.52,725.81,60.26,21.01,137.16,831.0,119.35,155.22,291.72,97.25,5.37
+20261203_020714_e2c_claude-haiku-5-5,anthropic,claude-haiku-5-5,claude-haiku-5-5,18,18,0,3,823.68,1210.02,3610.57,20.29,22.46,8.57,37.01,627.51,485.0,240.9,52.24,254.79,25.5,1.53
+20261203_021004_e2c_gpt-5.5,openai,gpt-5.5,gpt-5.5-2026-04-23,18,18,0,1,2159.14,2159.31,7647.34,5.9,48.84,4.25,141.1,387.15,485.5,154.7,16.91,134.4,13.85,3.43
+20261203_021500_e2c_claude-opus-5-5,anthropic,claude-opus-5-5,claude-opus-5-5,18,18,0,3,821.83,2527.14,9272.58,49.98,51.78,10.08,22.97,328.46,878.0,185.1,29.12,188.72,15.0,4.1
+20261203_021946_e2c_gemini-3.5-flash,gemini,gemini-3.5-flash,gemini-3.6-flash,18,18,0,0,7778.81,7778.81,10440.95,73.7,139.51,69.56,20.22,681.02,1720.0,233.5,50.54,213.74,35.85,1.81
+20261203_022418_e2c_gemini-pro-latest,gemini,gemini-pro-latest,gemini-3.1-pro-preview,18,18,0,1,13693.31,13693.31,17982.96,19.36,154.8,67.28,20.9,846.21,2058.5,558.55,187.34,525.55,77.25,1.28

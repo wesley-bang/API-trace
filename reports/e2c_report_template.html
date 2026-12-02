@@ -1,0 +1,489 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4G 上的 LLM 串流</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same lab-notebook layout as the batch 1 and E4 reports: one reading column, full-width figures.
+   Network is the main encoding here: wired = neutral grey, 4G = ink blue. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --ink: #15181d; --ink2: #4b525d; --muted: #747c88;
+  --rule: #dde1e6; --code-bg: #eef1f4; --accent: #2f4a7a; --neutral: #a3a9b2;
+  --net-w: #a3a9b2; --net-c: #2a5fb0; --mark: #e34948;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121418; --surface: #1a1d22; --ink: #e8ebef; --ink2: #b3bac4; --muted: #8a929d;
+    --rule: #2d323a; --code-bg: #20242a; --accent: #9db4e0; --neutral: #5f6672;
+    --net-w: #6a717c; --net-c: #79a6ee; --mark: #e66767;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121418; --surface: #1a1d22; --ink: #e8ebef; --ink2: #b3bac4; --muted: #8a929d;
+  --rule: #2d323a; --code-bg: #20242a; --accent: #9db4e0; --neutral: #5f6672;
+  --net-w: #6a717c; --net-c: #79a6ee; --mark: #e66767;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.8; margin: 0; }
+.page { max-width: 1080px; margin: 0 auto; padding-inline: 20px; padding-block: 40px 72px; display: grid; gap: 56px; }
+@media (max-width: 480px) { .page { padding-inline: 16px; } }
+section { display: grid; gap: 18px; min-width: 0; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.35; margin: 0; }
+h1 { font-size: clamp(1.9rem, 4.2vw, 2.7rem); font-weight: 700; letter-spacing: 0.01em; }
+h2 { font-size: 1.45rem; font-weight: 700; padding-top: 24px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.08rem; font-weight: 700; }
+p, ul, ol, dl { margin: 0; max-width: 40em; }
+ul, ol { padding-left: 1.3em; display: grid; gap: 6px; }
+a { color: var(--accent); }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.lede { font-size: 1.1rem; color: var(--ink2); }
+.num { font-variant-numeric: tabular-nums; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+header { display: grid; gap: 14px; }
+
+.findings { list-style: none; padding: 0; display: grid; gap: 0; max-width: 46em; border-top: 1px solid var(--rule); }
+.findings li { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.findings .k { font-weight: 700; color: var(--ink); }
+.findings .v { color: var(--ink2); }
+@media (max-width: 560px) { .findings li { grid-template-columns: 1fr; gap: 4px; } }
+
+dl.gloss { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; max-width: 46em; }
+dl.gloss dt { font-weight: 700; }
+dl.gloss dd { margin: 0; color: var(--ink2); }
+@media (max-width: 560px) { dl.gloss { grid-template-columns: 1fr; gap: 2px; } dl.gloss dd { margin-bottom: 10px; } }
+
+figure { margin: 0; display: grid; gap: 10px; min-width: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 18px 18px 14px; }
+figcaption { font-size: 0.92rem; color: var(--ink2); max-width: 46em; }
+figcaption .fig { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-right: 8px; }
+.chart { width: 100%; min-width: 0; position: relative; }
+.chart svg { display: block; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.86rem; color: var(--ink2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+.sw.line { width: 14px; height: 3px; border-radius: 1px; }
+.sw.vline { width: 3px; height: 14px; border-radius: 1px; }
+.sw.dot { border-radius: 50%; }
+.sw.ring { border-radius: 50%; background: transparent !important; border: 2px solid var(--ink2); width: 10px; height: 10px; }
+.sw.tri { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 10px solid var(--net-c); border-radius: 0; background: transparent !important; }
+
+.axis text { fill: var(--ink2); font-family: var(--font-body); font-size: 11.5px; }
+.axis path, .axis line { stroke: var(--rule); }
+.grid line { stroke: var(--rule); stroke-opacity: 0.7; }
+.grid path { display: none; }
+.rowlabel { fill: var(--ink); font-size: 12.5px; font-weight: 500; }
+.sublabel { fill: var(--ink2); font-size: 11.5px; }
+.small { fill: var(--muted); font-size: 11px; }
+.ref { stroke: var(--ink2); stroke-dasharray: 4 3; stroke-width: 1; }
+.guide { stroke: var(--ink2); stroke-width: 1; stroke-opacity: 0.6; pointer-events: none; }
+.dlabel { font-size: 12px; font-weight: 500; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+
+.tablewrap { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; min-width: 640px; }
+th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th { font-weight: 500; color: var(--ink2); font-size: 0.82rem; vertical-align: bottom; }
+th:first-child, td:first-child, table.lefty th, table.lefty td { text-align: left; }
+table.lefty td { white-space: normal; }
+td .sub { display: block; color: var(--muted); font-size: 0.78rem; font-family: var(--font-mono); }
+td.hot { color: var(--mark); font-weight: 500; }
+caption { caption-side: bottom; text-align: left; padding-top: 8px; color: var(--muted); font-size: 0.82rem; white-space: normal; }
+
+.note { border-left: 3px solid var(--rule); padding: 4px 0 4px 14px; color: var(--ink2); max-width: 46em; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.55; padding: 7px 10px; border-radius: 5px; max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,0.18); }
+footer { color: var(--muted); font-size: 0.86rem; display: grid; gap: 6px; border-top: 1px solid var(--rule); padding-top: 18px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="page">
+
+<header>
+  <div class="eyebrow">實驗紀錄 · 2026-12-03 · iPhone 4G · 7 個模型 · <span id="hdr-n"></span> 個請求</div>
+  <h1>同樣七個模型，換到 4G 手機網路上</h1>
+  <p class="lede"><a href="https://claude.ai/artifact/YUcrsXbhwE5AZpJD4ntZsA">第一份紀錄</a>在有線網路上量了七個模型的串流節奏，再用模擬估計放到手機上的影響。這次我們用 iPhone 的 4G 網路，原封不動重做同一組實驗：同樣的題目、次數和間隔。我們想知道兩件事：手機網路會不會改變串流的樣子，以及模擬預測的「手機休眠讓答案晚到」實際上有沒有發生。</p>
+</header>
+
+<section id="summary">
+  <h2>先講結論</h2>
+  <ul class="findings">
+    <li><span class="k">串流方式不變</span><span class="v">每個事件的字數、事件間隔、每個字元的傳輸量，在有線和 4G 上幾乎一樣。資料怎麼切塊、多久送一次，是伺服器決定的，網路不會改變它。</span></li>
+    <li><span class="k">來回時間</span><span class="v">連續傳輸時，4G 一趟來回約 <span class="num" id="f-rtt-act"></span> 毫秒，有線約 <span class="num" id="f-rtt-w"></span> 毫秒。</span></li>
+    <li><span class="k">3 秒就會淺眠</span><span class="v">每次請求之間只隔 3 秒，手機就已經進入淺眠。送出問題時的來回時間變成約 <span class="num" id="f-rtt-idle"></span> 毫秒，七個模型都一樣。</span></li>
+    <li><span class="k">安靜 10 秒會斷線</span><span class="v">模型思考時如果超過 10 秒完全沒有資料，手機會斷開連線。之後答案的開頭會先在網路裡排隊，等手機重新連上再一口氣送到。<span id="f-burst"></span>有線網路上從來沒有發生。</span></li>
+    <li><span class="k">誰會碰到</span><span class="v">會安靜思考很久的模型都會碰到：<span id="f-who"></span>。Claude 是先回應、再安靜思考，安靜發生在回應之後，一樣會碰到。只有把思考內容送出來的 Gemma，和幾乎不思考的 GPT-5.4 nano，從來沒有安靜超過 10 秒。</span></li>
+    <li><span class="k">和模擬比較</span><span class="v">第一份紀錄用示意參數模擬，預測斷線後重新連線要多等 0.3 到 1.5 秒。實測估計的晚到時間中位數約 <span class="num" id="f-backlog"></span> 秒，在同一個量級。</span></li>
+  </ul>
+</section>
+
+<section id="method">
+  <h2>怎麼量的</h2>
+  <p>和第一份紀錄完全相同的程式和設定，只是把電腦的網路換成 iPhone。</p>
+  <ul>
+    <li>網路：電腦用 USB 連 iPhone 上網（個人熱點的 USB 模式），手機顯示 4G。有線網路和 Wi-Fi 都拔掉，確認所有流量都走手機。</li>
+    <li>模型：同樣七個，實際版本也和第一份相同。題目同樣 6 題，每題 3 次，每個模型 18 次，請求間隔 3 秒，輸出上限 4096 個 token。</li>
+    <li>時間：2026-12-03 凌晨 1:56 到 2:30，模型依序跑完。耗 token 最多的兩個 Gemini 排在最後，順序和第一份不同。</li>
+    <li>背景流量：測試時 VS Code 完全關閉。開始前錄了 60 秒閒置，有 <span class="num" id="m-idle-pk"></span> 個封包，最長 <span class="num" id="m-idle-gap"></span> 秒沒有封包。OneDrive 還開著，所以偶爾有零星流量。</li>
+  </ul>
+  <h3>幾個詞的意思</h3>
+  <dl class="gloss">
+    <dt>來回時間</dt><dd>電腦送出一個封包，到收到伺服器確認收到的時間（RTT）。手機在休眠時，送出去之前要先醒來，這個時間會變長。</dd>
+    <dt>淺眠</dt><dd>手機還連著基地台，但接收器每隔一段時間才醒來一下（connected-mode DRX）。醒來只要幾十毫秒。</dd>
+    <dt>斷線</dt><dd>太久沒有資料，基地台會把手機的連線收掉（RRC 釋放）。之後伺服器有資料要送，基地台得先呼叫手機、重新建立連線，才能把資料送過去。</dd>
+    <dt>收到回應</dt><dd>送出問題後，收到伺服器第一個回應資料的時間（TTFB）。</dd>
+    <dt>第一個字</dt><dd>看到答案第一個字的時間（TTFT）。</dd>
+  </dl>
+</section>
+
+<section id="burst">
+  <h2>安靜太久，答案會排隊</h2>
+  <p>Gemini Pro 常常先安靜思考 10 到 30 秒，才開始送答案。答案開始後，它大約每 0.15 秒送一塊。下圖把 Gemini Pro 在 4G 上安靜超過 10 秒的每一次請求，和有線網路上同一題的那次放在一起。橫軸從收到答案的第一塊開始算。</p>
+  <figure>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw line" style="background: var(--net-w)"></i>有線網路</span>
+      <span><i class="sw line" style="background: var(--net-c)"></i>4G</span>
+    </div>
+    <div class="chart" id="fig-curves"></div>
+    <figcaption><span class="fig">圖 1</span>收到答案第一塊後 3 秒內，累積收到幾塊。每條線是一次請求。有線的線大多從 1 開始，一階一階往上走（偶爾有伺服器自己一次送一批）；4G 有好幾條線在 0 秒就直接跳到 6 到 12 塊。滑鼠移到線上可以看到是哪一題、安靜了多久。</figcaption>
+  </figure>
+  <p>伺服器那邊照常一塊一塊送，但手機已經斷線，資料只能在網路裡排隊。等手機被呼叫、重新連上，排隊的幾塊就同時到達。用每塊間隔 0.15 秒換算，一次到 9 塊，代表第一塊大約晚了 1 秒才到。</p>
+  <p>這個現象只在安靜超過 10 秒後出現。我們用同樣的方法估計每次請求的「晚到時間」：找出回答過程中最長的那段安靜，看安靜結束後 0.3 秒內收到幾塊，比模型正常的節奏多出幾塊，再用正常節奏換算成秒。Claude 是回應之後才安靜，所以看的是思考結束、開始送答案的那一刻。</p>
+  <figure>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw dot" style="background: var(--net-w)"></i>有線網路</span>
+      <span><i class="sw dot" style="background: var(--net-c)"></i>4G</span>
+      <span><i class="sw tri"></i>超出圖表範圍</span>
+    </div>
+    <div class="chart" id="fig-backlog"></div>
+    <figcaption><span class="fig">圖 2</span>每個點是一次請求。橫軸是回答過程中最長多久沒有任何封包；縱軸是估計的晚到時間。虛線是 10 秒。</figcaption>
+  </figure>
+  <div class="tablewrap"><table id="tbl-backlog"></table></div>
+  <p class="note">這個估計會把伺服器自己一次送好幾塊的情況也算進去，所以有線網路偶爾也有不是 0 的值，4G 上最大的幾個值可能也包含這種情況。比較時看中位數和比例比較可靠。Claude 思考結束時會先送一段約 10 KB 的簽章，所以這裡數的是塊數，不是 bytes。</p>
+</section>
+
+<section id="rtt">
+  <h2>每次送出問題，手機都要先醒來</h2>
+  <p>手機淺眠時，要先向基地台要求發送的機會，資料才送得出去。我們量了每個上行封包的來回時間，看它和「送出前已經多久沒有任何封包」的關係。只看連到模型伺服器的連線。</p>
+  <figure>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw dot" style="background: var(--net-w)"></i>有線網路</span>
+      <span><i class="sw dot" style="background: var(--net-c)"></i>4G</span>
+    </div>
+    <div class="chart" id="fig-rtt"></div>
+    <figcaption><span class="fig">圖 3</span>每個點是一個上行封包（連線、送出問題、關閉連線）。橫軸是送出前已經多久沒有封包（對數刻度），縱軸是來回時間。右邊那一大群點，是每次請求間隔 3 秒後送出的問題。</figcaption>
+  </figure>
+  <div class="tablewrap"><table id="tbl-rtt"></table></div>
+  <p>有線網路不管閒置多久，來回時間都一樣。4G 上閒置 1 到 5 秒後，來回時間大約變成兩倍，多出來的約 30 毫秒是手機醒來、要到發送機會的時間。七個模型都一樣，因為這和模型無關，只和手機的狀態有關。</p>
+</section>
+
+<section id="wait">
+  <h2>等第一個字要多久</h2>
+  <p>下圖每個點是一次請求，每個模型分成有線和 4G 兩列，直線是中位數。橫軸是對數刻度。</p>
+  <figure>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw dot" style="background: var(--net-w)"></i>有線網路</span>
+      <span><i class="sw dot" style="background: var(--net-c)"></i>4G</span>
+      <span><i class="sw vline" style="background: var(--ink)"></i>中位數</span>
+    </div>
+    <div class="chart" id="fig-ttft"></div>
+    <figcaption><span class="fig">圖 4</span>每次請求從送出問題到看到第一個字的秒數（每列 18 次）。滑鼠移到點上可以看到是哪一題。</figcaption>
+  </figure>
+  <div class="tablewrap"><table id="tbl-models"></table></div>
+  <p>回答最快的兩個模型（Claude Haiku、GPT-5.4 nano），收到回應的時間在 4G 上晚了約 0.2 到 0.3 秒，主要是來回時間變長、每次請求開頭手機要先醒來。會思考的模型差異比較大，但方向不一定：Claude Opus、GPT-5.5 和 Gemini Flash 在 4G 上反而比較快，Gemini Pro 和 Gemma 慢了 1.5 到 2 秒。這些模型每次思考的時間本來就差很多，18 次還不足以分出網路造成的那不到 1 秒。</p>
+</section>
+
+<section id="style">
+  <h2>串流的樣子沒有變</h2>
+  <p>第一份紀錄發現各家的串流方式差很多：OpenAI 一次送一個 token，Google 一次送一大段。換到 4G 後，這些特徵幾乎完全一樣：</p>
+  <div class="tablewrap"><table id="tbl-style"></table></div>
+  <p>所以第一份紀錄裡「誰送得密、誰送得疏」的分類，在手機網路上仍然成立。手機網路改變的是資料到達的時間：開頭醒來的那幾十毫秒，以及斷線後排隊的那一批。</p>
+</section>
+
+<section id="sim">
+  <h2>和模擬比較</h2>
+  <p>第一份紀錄用一組示意參數模擬手機的休眠：0.1 秒沒有資料就淺眠，10 秒沒有資料就斷線，斷線後重新連線要等呼叫（最多 1.28 秒）再加 0.26 秒。這次實測可以對照：</p>
+  <div class="tablewrap"><table class="lefty">
+    <thead><tr><th>項目</th><th>模擬的假設</th><th>這次 4G 實測</th></tr></thead>
+    <tbody id="tbl-sim"></tbody>
+  </table></div>
+  <p>斷線的門檻和晚到的量級都和模擬相符。這讓第一份紀錄的結論比較可信：開頭會長時間安靜的模型，在手機上會多付一次重新連線的代價。如果伺服器在思考期間偶爾送一點東西（例如每幾秒一個空事件），就能讓手機保持連線，避免這個延遲，但手機也會因此醒著比較久。這是接下來可以量化的取捨。</p>
+</section>
+
+<section id="limits">
+  <h2>這次量測的限制</h2>
+  <ul>
+    <li>只有一支 iPhone、一個地點、一個時段（凌晨），手機顯示 4G，沒有記錄訊號強度。每題 3 次，伺服器的思考時間每次差很多。</li>
+    <li>手機的狀態是從電腦這端的封包時間推算的，看不到手機實際的省電參數，也看不到 iPhone 自己的背景流量。</li>
+    <li>晚到時間是用答案開頭的「排隊量」估計的，伺服器自己一次送一大段時也會被算進去，所以只看中位數和比例。</li>
+    <li>和第一份紀錄相隔約 5 小時，模型的伺服器負載可能不同；有線網路那次電腦背景流量較多，所以有線很少出現長時間完全沒有封包的情況。</li>
+  </ul>
+</section>
+
+<section id="next">
+  <h2>接下來</h2>
+  <ul>
+    <li>在 5G 和訊號較差的地點重做，看斷線門檻和重新連線的時間會不會變。</li>
+    <li>從手機的數據機記錄讀出實際的省電參數，確認這次推算的狀態。</li>
+    <li>用自製的假伺服器，在思考期間每隔幾秒送一個空事件，量化「保持連線」對延遲和耗電的影響。</li>
+  </ul>
+</section>
+
+<footer>
+  <div>原始錄製檔含 API 金鑰與網路位址，不隨本頁公開。本頁只放統計後的數字。</div>
+  <div>4G 這次共 <span class="num" id="tot-req"></span> 個請求，輸出 <span class="num" id="tot-tok"></span> 個 token（含思考）。</div>
+</footer>
+
+</div>
+<div id="tip" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+(function () {
+  const D = /*REPORT_DATA*/null;
+  const LABEL = {
+    "claude-haiku-5-5": "Claude Haiku 5.5", "claude-opus-5-5": "Claude Opus 5.5", "gpt-5.4-nano": "GPT-5.4 nano",
+    "gpt-5.5": "GPT-5.5", "gemini-3.5-flash": "Gemini Flash", "gemini-pro-latest": "Gemini Pro", "gemma-4-31b-it": "Gemma 4 31B"
+  };
+  const NET = { wired: ["有線", "var(--net-w)"], cell: ["4G", "var(--net-c)"] };
+  const M = D.models.map(m => m.model);
+  const fmt1 = d3.format(",.1f"), fmt0 = d3.format(",.0f"), fmt2 = d3.format(",.2f"), pct = d3.format(".0%");
+  const sec = v => v < 10 ? `${v.toFixed(2)} 秒` : `${v.toFixed(1)} 秒`;
+  const setText = (id, v) => { document.getElementById(id).textContent = v; };
+
+  const tip = document.getElementById("tip");
+  function showTip(ev, html) {
+    tip.innerHTML = html; tip.hidden = false;
+    const r = tip.getBoundingClientRect(), pad = 14;
+    let x = ev.clientX + pad, y = ev.clientY + pad;
+    if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - pad;
+    if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - pad;
+    tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+  }
+  const hideTip = () => { tip.hidden = true; };
+  const charts = [];
+  function chart(id, draw) {
+    const el = document.getElementById(id);
+    const run = () => { el.innerHTML = ""; draw(el, Math.max(280, el.clientWidth)); };
+    charts.push({ el, run, w: el.clientWidth }); run();
+  }
+  let rt;
+  new ResizeObserver(() => {
+    clearTimeout(rt);
+    rt = setTimeout(() => charts.forEach(c => { if (c.el.clientWidth !== c.w) { c.w = c.el.clientWidth; c.run(); } }), 120);
+  }).observe(document.querySelector(".page"));
+  const svgIn = (el, w, h, label) => d3.select(el).append("svg").attr("width", w).attr("height", h)
+    .attr("viewBox", `0 0 ${w} ${h}`).attr("role", "img").attr("aria-label", label);
+  function nearest(pts, px, py, r) {
+    let best = null, bd = r * r;
+    pts.forEach(p => { const dd = (p.cx - px) ** 2 + (p.cy - py) ** 2; if (dd < bd) { bd = dd; best = p; } });
+    return best;
+  }
+
+  // ---------- derived numbers used in the text
+  const rttB = (net, lo, hi) => D.rtt[net].filter(p => p[0] >= lo && p[0] < hi).map(p => p[1]);
+  const long = D.backlog.filter(b => b[1] === "cell" && b[2] >= 10);
+  const longHit = long.filter(b => b[3] > 0.3);
+  (function () {
+    setText("hdr-n", D.totals.requests);
+    setText("f-rtt-act", fmt0(d3.median(rttB("cell", 0, 0.1))));
+    setText("f-rtt-w", fmt1(d3.median(rttB("wired", 0, 0.1))));
+    setText("f-rtt-idle", fmt0(d3.median(rttB("cell", 1, 5))));
+    setText("f-burst", `這次 4G 上安靜超過 10 秒的 ${long.length} 次請求裡，有 ${longHit.length} 次明顯排隊，答案晚到的時間中位數約 ${fmt1(d3.median(long, b => b[3]))} 秒。`);
+    setText("f-who", D.models.filter(m => m.long_silences.cell).sort((a, b) => b.long_silences.cell - a.long_silences.cell)
+      .map(m => `${LABEL[m.model]} ${m.long_silences.cell} 次`).join("、") + "（每個模型 18 次請求）");
+    setText("f-backlog", fmt1(d3.median(long, b => b[3])));
+    setText("m-idle-pk", D.idle.wan_pkts);
+    setText("m-idle-gap", fmt1(D.idle.longest_gap_s));
+    setText("tot-req", D.totals.requests);
+    setText("tot-tok", d3.format(",")(D.totals.output_tokens));
+  })();
+
+  // ---------- Fig 1: cumulative chunks after the first one (Gemini Pro, long silences)
+  chart("fig-curves", (el, W) => {
+    const m0 = { t: 12, r: 16, b: 34, l: 44 }, H = 300;
+    const x = d3.scaleLinear([0, 3], [m0.l, W - m0.r]);
+    const maxN = d3.max(D.curves, c => Math.max(c.cell.length, c.wired.length));
+    const y = d3.scaleLinear([0, maxN + 1], [H - m0.b, m0.t]);
+    const svg = svgIn(el, W, H, "Gemini Pro 長時間安靜後，答案開頭累積收到的塊數");
+    svg.append("g").attr("class", "grid").attr("transform", `translate(${m0.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m0.l - m0.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m0.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d => `${d} 秒`));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m0.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => `${d} 塊`));
+    const step = ts => { const pts = []; ts.forEach((t, i) => { pts.push([t / 1000, i], [t / 1000, i + 1]); }); pts.push([3, ts.length]); return pts; };
+    const line = d3.line().x(p => x(p[0])).y(p => y(p[1]));
+    const lines = [];
+    ["wired", "cell"].forEach(n => D.curves.forEach(c => {
+      const pts = step(c[n]);
+      svg.append("path").attr("d", line(pts)).style("fill", "none").style("stroke", NET[n][1]).attr("stroke-width", n === "cell" ? 1.8 : 1.4).style("stroke-opacity", n === "cell" ? 0.9 : 0.75);
+      lines.push({ n, c, pts });
+    }));
+    svg.append("rect").attr("x", m0.l).attr("width", W - m0.l - m0.r).attr("height", H).style("fill", "transparent")
+      .on("pointermove", ev => {
+        const [px, py] = d3.pointer(ev), t = x.invert(px);
+        let best = null, bd = 14;
+        lines.forEach(L => {
+          const k = L.c[L.n].filter(v => v / 1000 <= t).length;
+          const d = Math.abs(y(k) - py);
+          if (d < bd) { bd = d; best = { ...L, k }; }
+        });
+        if (!best) return hideTip();
+        const sil = best.n === "cell" ? best.c.silence_c : best.c.silence_w;
+        showTip(ev, `<b>${NET[best.n][0]} · ${D.prompts[best.c.prompt]}</b><br>收到答案前最長安靜：${sec(sil)}<br>${sec(Math.max(0, t))} 時已收到 ${best.k} 塊`);
+      })
+      .on("pointerleave", hideTip);
+  });
+
+  // ---------- Fig 2: estimated late arrival vs silence
+  chart("fig-backlog", (el, W) => {
+    const m0 = { t: 14, r: 16, b: 40, l: 52 }, H = 320, yMax = 1.5;
+    const x = d3.scaleLinear([0, Math.ceil(d3.max(D.backlog, b => b[2]) / 5) * 5], [m0.l, W - m0.r]);
+    const y = d3.scaleLinear([0, yMax], [H - m0.b, m0.t]);
+    const svg = svgIn(el, W, H, "晚到時間與收到答案前安靜時間的關係");
+    svg.append("g").attr("class", "grid").attr("transform", `translate(${m0.l},0)`).call(d3.axisLeft(y).ticks(3).tickSize(-(W - m0.l - m0.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m0.b})`).call(d3.axisBottom(x).ticks(6).tickFormat(d => `${d} 秒`));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m0.l},0)`).call(d3.axisLeft(y).ticks(3).tickFormat(d => `${d} 秒`));
+    svg.append("line").attr("class", "ref").attr("x1", x(10)).attr("x2", x(10)).attr("y1", m0.t).attr("y2", H - m0.b);
+    svg.append("text").attr("class", "small").attr("x", x(10) + 6).attr("y", m0.t + 10).text("10 秒");
+    svg.append("text").attr("class", "small").attr("x", W - m0.r).attr("y", H - 6).attr("text-anchor", "end").text("回答過程中最長安靜 →");
+    const pts = D.backlog.map(b => ({ model: b[0], n: b[1], s: b[2], v: b[3], cx: x(b[2]), cy: y(Math.min(yMax, b[3])), over: b[3] > yMax }))
+      .sort((a, b) => (a.n === "cell") - (b.n === "cell"));
+    svg.selectAll("circle").data(pts.filter(p => !p.over)).join("circle").attr("cx", d => d.cx).attr("cy", d => d.cy).attr("r", 4)
+      .style("fill", d => NET[d.n][1]).style("fill-opacity", d => d.n === "cell" ? 0.9 : 0.7).style("stroke", "var(--surface)").attr("stroke-width", 1);
+    svg.selectAll("path.over").data(pts.filter(p => p.over)).join("path").attr("class", "over")
+      .attr("d", d3.symbol(d3.symbolTriangle, 48)()).attr("transform", d => `translate(${d.cx},${d.cy})`).style("fill", d => NET[d.n][1]);
+    svg.append("rect").attr("width", W).attr("height", H).style("fill", "transparent")
+      .on("pointermove", ev => {
+        const [px, py] = d3.pointer(ev), b = nearest(pts, px, py, 16);
+        if (!b) return hideTip();
+        showTip(ev, `<b>${LABEL[b.model]} · ${NET[b.n][0]}</b><br>最長安靜：${sec(b.s)}<br>估計晚到：${fmt2(b.v)} 秒`);
+      })
+      .on("pointerleave", hideTip);
+  });
+  (function () {
+    const t = d3.select("#tbl-backlog");
+    t.append("thead").append("tr").selectAll("th").data(["回答過程中最長安靜", "網路", "請求數", "明顯排隊（> 0.3 秒）", "估計晚到（中位數）"]).join("th").text(d => d);
+    const tb = t.append("tbody");
+    [["不到 10 秒", b => b[2] < 10], ["10 秒以上", b => b[2] >= 10]].forEach(([name, f]) => ["wired", "cell"].forEach(n => {
+      const v = D.backlog.filter(b => b[1] === n && f(b));
+      if (!v.length) return;
+      const hit = v.filter(b => b[3] > 0.3).length, tr = tb.append("tr");
+      tr.append("td").text(name);
+      tr.append("td").text(NET[n][0]);
+      tr.append("td").text(v.length);
+      tr.append("td").attr("class", n === "cell" && name !== "不到 10 秒" ? "hot" : null).text(`${hit} 次（${pct(hit / v.length)}）`);
+      tr.append("td").text(`${fmt2(d3.median(v, b => b[3]))} 秒`);
+    }));
+    t.append("caption").text("七個模型合計。有線網路那次電腦背景流量較多，所以很少出現 10 秒以上完全沒有封包的情況。");
+  })();
+
+  // ---------- Fig 3: RTT vs idle gap before the packet (LLM connection)
+  chart("fig-rtt", (el, W) => {
+    const m0 = { t: 12, r: 16, b: 40, l: 56 }, H = 320;
+    const x = d3.scaleLog([0.0005, 6], [m0.l, W - m0.r]).clamp(true);
+    const y = d3.scaleLinear([0, 100], [H - m0.b, m0.t]);
+    const svg = svgIn(el, W, H, "上行封包來回時間與送出前閒置時間的關係");
+    const ticks = [0.001, 0.01, 0.1, 1], tl = { 0.001: "1 毫秒", 0.01: "10 毫秒", 0.1: "0.1 秒", 1: "1 秒" };
+    svg.append("g").attr("class", "grid").attr("transform", `translate(${m0.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m0.l - m0.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - m0.b})`).call(d3.axisBottom(x).tickValues(W < 520 ? [0.001, 0.1, 1] : ticks).tickFormat(d => tl[d]));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m0.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => `${d} 毫秒`));
+    svg.append("text").attr("class", "small").attr("x", W - m0.r).attr("y", H - 6).attr("text-anchor", "end").text("送出前多久沒有封包 →");
+    const KIND = { SYN: "建立連線", DATA: "送出問題", ACK: "確認", FIN: "關閉連線", DNS: "查網址" };
+    const pts = [];
+    ["wired", "cell"].forEach(n => D.rtt[n].forEach(p => pts.push({ n, gap: p[0], rtt: p[1], kind: p[2], model: p[3], cx: x(Math.max(0.0005, p[0])), cy: y(Math.min(100, p[1])) })));
+    svg.selectAll("circle").data(pts).join("circle").attr("cx", d => d.cx).attr("cy", d => d.cy).attr("r", d => d.n === "cell" ? 4 : 3)
+      .style("fill", d => NET[d.n][1]).style("fill-opacity", d => d.n === "cell" ? 0.85 : 0.45).style("stroke", "var(--surface)").attr("stroke-width", 0.8);
+    svg.append("rect").attr("width", W).attr("height", H).style("fill", "transparent")
+      .on("pointermove", ev => {
+        const [px, py] = d3.pointer(ev), b = nearest(pts, px, py, 14);
+        if (!b) return hideTip();
+        const g = b.gap < 1 ? `${fmt1(b.gap * 1000)} 毫秒` : sec(b.gap);
+        showTip(ev, `<b>${NET[b.n][0]} · ${LABEL[b.model]}</b><br>${KIND[b.kind] || b.kind}<br>送出前閒置：${g}<br>來回時間：${fmt1(b.rtt)} 毫秒`);
+      })
+      .on("pointerleave", hideTip);
+  });
+  (function () {
+    const B = [[0, 0.1, "不到 0.1 秒（連續傳輸中）"], [0.1, 1, "0.1 到 1 秒"], [1, 5, "1 到 5 秒（請求之間）"]];
+    const t = d3.select("#tbl-rtt");
+    t.append("thead").append("tr").selectAll("th").data(["送出前閒置", "有線：次數", "有線：來回時間", "4G：次數", "4G：來回時間", "4G：最慢"]).join("th").text(d => d);
+    const tb = t.append("tbody");
+    B.forEach(([lo, hi, name]) => {
+      const w = rttB("wired", lo, hi), c = rttB("cell", lo, hi), tr = tb.append("tr");
+      tr.append("td").text(name);
+      [w.length || "—", w.length ? `${fmt1(d3.median(w))} 毫秒` : "—", c.length || "—", c.length ? `${fmt1(d3.median(c))} 毫秒` : "—", c.length ? `${fmt1(d3.max(c))} 毫秒` : "—"]
+        .forEach(v => tr.append("td").text(v));
+    });
+    t.append("caption").text("來回時間為中位數，七個模型合計。請求間隔 3 秒，比測試程式保持連線的 5 秒短，所以同一個模型的 18 次請求共用一條連線。");
+  })();
+
+  // ---------- Fig 4: time to first answer character, wired vs 4G per model
+  chart("fig-ttft", (el, W) => {
+    const narrow = W < 560, left = narrow ? 6 : 150, right = 14, top = 4, bottom = 30, subH = 22, gapH = narrow ? 26 : 10;
+    const rows = []; let yy = top;
+    M.forEach(m => { yy += narrow ? 16 : 0; ["wired", "cell"].forEach(n => { rows.push({ m, n, y: yy + subH / 2 }); yy += subH; }); yy += gapH; });
+    const H = yy + bottom;
+    const x = d3.scaleLog([0.3, 60], [left + 30, W - right]).clamp(true);
+    const svg = svgIn(el, W, H, "各模型在有線與 4G 上的第一個字時間");
+    const tv = [0.5, 1, 2, 5, 10, 20, 50];
+    svg.append("g").attr("class", "grid").attr("transform", `translate(0,${H - bottom})`).call(d3.axisBottom(x).tickValues(tv).tickSize(-(H - top - bottom)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(0,${H - bottom})`).call(d3.axisBottom(x).tickValues(tv).tickFormat(d => `${d} 秒`));
+    const pts = [];
+    rows.forEach(r => {
+      if (r.n === "wired") svg.append("text").attr("class", "rowlabel").attr("x", 0).attr("y", narrow ? r.y - 14 : r.y + 4).text(LABEL[r.m]);
+      svg.append("text").attr("class", "sublabel").attr("x", left).attr("y", r.y + 4).text(NET[r.n][0]);
+      const ds = D.ttft.filter(t => t.model === r.m && t.net === r.n);
+      ds.forEach((d, j) => pts.push({ ...d, cx: x(d.ttft_s), cy: r.y + ((j % 3) - 1) * 4 }));
+      const med = d3.median(ds, d => d.ttft_s);
+      svg.append("line").attr("x1", x(med)).attr("x2", x(med)).attr("y1", r.y - 9).attr("y2", r.y + 9).style("stroke", "var(--ink)").attr("stroke-width", 2);
+    });
+    svg.selectAll("circle").data(pts).join("circle").attr("cx", d => d.cx).attr("cy", d => d.cy).attr("r", 3.6)
+      .style("fill", d => NET[d.net][1]).style("fill-opacity", 0.85).style("stroke", "var(--surface)").attr("stroke-width", 1);
+    svg.append("rect").attr("width", W).attr("height", H).style("fill", "transparent")
+      .on("pointermove", ev => {
+        const [px, py] = d3.pointer(ev), b = nearest(pts, px, py, 14);
+        if (!b) return hideTip();
+        showTip(ev, `<b>${LABEL[b.model]} · ${NET[b.net][0]}</b><br>${D.prompts[b.prompt]}<br>第一個字：${sec(b.ttft_s)}<br>收到回應：${sec(b.ttfb_s)}`);
+      })
+      .on("pointerleave", hideTip);
+  });
+  (function () {
+    const t = d3.select("#tbl-models");
+    t.append("thead").append("tr").selectAll("th").data(["模型（實際版本）", "收到回應", "第一個字", "結束", "安靜 10 秒以上"]).join("th").text(d => d);
+    const tb = t.append("tbody");
+    D.models.forEach(d => {
+      const tr = tb.append("tr"), td0 = tr.append("td");
+      td0.append("span").text(LABEL[d.model]);
+      td0.append("span").attr("class", "sub").text(d.resolved);
+      [`${fmt2(d.w.ttfb_s)} / ${fmt2(d.c.ttfb_s)}`, `${fmt2(d.w.ttft_s)} / ${fmt2(d.c.ttft_s)}`, `${fmt1(d.w.total_s)} / ${fmt1(d.c.total_s)}`]
+        .forEach(v => tr.append("td").text(v));
+      tr.append("td").attr("class", d.long_silences.cell ? "hot" : null).text(`${d.long_silences.wired} / ${d.long_silences.cell} 次`);
+    });
+    t.append("caption").text("每格是「有線 / 4G」，時間是 18 次請求的中位數（秒）。安靜 10 秒以上 = 回答過程中最長沒有任何封包超過 10 秒的次數。");
+  })();
+
+  // ---------- streaming style table
+  (function () {
+    const t = d3.select("#tbl-style");
+    t.append("thead").append("tr").selectAll("th").data(["模型", "每個事件的字元", "事件間隔（中位數）", "每個字元要傳的 bytes"]).join("th").text(d => d);
+    const tb = t.append("tbody");
+    D.models.forEach(d => {
+      const tr = tb.append("tr");
+      tr.append("td").text(LABEL[d.model]);
+      [`${fmt1(d.style_w.chars_per_event)} / ${fmt1(d.style_c.chars_per_event)}`, `${fmt0(d.style_w.gap_p50_ms)} / ${fmt0(d.style_c.gap_p50_ms)} 毫秒`,
+       `${fmt0(d.style_w.bytes_per_char)} / ${fmt0(d.style_c.bytes_per_char)} B`].forEach(v => tr.append("td").text(v));
+    });
+    t.append("caption").text("每格是「有線 / 4G」。這裡把 18 次請求合併計算（總字元 ÷ 總事件數），長答案的權重較大，所以數字和第一份紀錄用的各次中位數不同，但兩種網路之間可以直接比較。");
+  })();
+
+  // ---------- simulation vs measurement
+  (function () {
+    const tb = d3.select("#tbl-sim");
+    const rows = [
+      ["送出前閒置幾秒後要先醒來", "閒置超過 0.1 秒就進入淺眠，醒來最多等 0.32 秒", `閒置 1 到 5 秒後，來回時間從 ${fmt0(d3.median(rttB("cell", 0, 0.1)))} 變成 ${fmt0(d3.median(rttB("cell", 1, 5)))} 毫秒`],
+      ["多久沒有資料會斷線", "10 秒", `安靜不到 10 秒時，明顯排隊的比例 ${pct(D.backlog.filter(b => b[1] === "cell" && b[2] < 10 && b[3] > 0.3).length / D.backlog.filter(b => b[1] === "cell" && b[2] < 10).length)}；10 秒以上 ${pct(longHit.length / long.length)}`],
+      ["斷線後答案晚到多久", "等呼叫 0 到 1.28 秒，再加重新連線 0.26 秒", `估計中位數約 ${fmt1(d3.median(long, b => b[3]))} 秒`],
+    ];
+    rows.forEach(r => { const tr = tb.append("tr"); r.forEach(c => tr.append("td").text(c)); });
+  })();
+})();
+</script>

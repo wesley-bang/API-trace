@@ -1,0 +1,8 @@
+session,label,scope,packets,requests,promotions,span_s,active_s,drx_s,promotion_s,idle_s,radio_on_s,energy_j,req_added_ttft_ms_avg,req_delay_mean_ms_avg,req_delay_p95_ms_avg,req_delayed_pkt_pct_avg,req_energy_j_avg,req_stream_s_avg
+20261203_015610_e2c_gpt-5.4-nano,openai/gpt-5.4-nano,llm,8001,18,1,134.29,53.27,77.34,0.26,3.42,56.72,56.76,129.53,36.83,91.66,26.81,3.152,3.875
+20261203_015821_e2c_gemma-4-31b-it,gemini/gemma-4-31b-it,llm,1547,18,1,535.99,75.26,457.05,0.26,3.42,102.42,102.46,115.24,152.03,280.28,93.04,5.691,26.191
+20261203_020714_e2c_claude-haiku-5-5,anthropic/claude-haiku-5-5,llm,2586,18,4,173.68,34.41,119.44,1.04,18.8,40.36,40.51,228.75,81.29,257.47,42.23,2.25,6.062
+20261203_021004_e2c_gpt-5.5,openai/gpt-5.5,llm,7037,18,4,298.41,77.45,143.53,1.04,76.4,84.81,84.78,224.13,39.24,179.07,26.43,4.709,12.992
+20261203_021500_e2c_claude-opus-5-5,anthropic/claude-opus-5-5,llm,3427,18,5,289.91,89.6,143.08,1.3,55.93,96.78,96.87,265.07,47.96,246.77,22.65,5.381,12.518
+20261203_021946_e2c_gemini-3.5-flash,gemini/gemini-3.5-flash,llm,978,18,8,273.6,33.91,191.95,2.08,45.66,43.69,43.97,437.49,123.87,377.79,49.36,2.442,11.614
+20261203_022418_e2c_gemini-pro-latest,gemini/gemini-pro-latest,llm,952,18,12,355.78,25.5,227.73,3.12,99.43,38.46,38.77,590.93,211.35,586.35,77.03,2.154,16.176
