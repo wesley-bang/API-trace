@@ -167,6 +167,16 @@ class SSEParser:
 
 # ---------------------------------------------------------------- providers
 
+def deep_merge(dst, src):
+    """Merge src into dst, recursing into dicts so e.g. generationConfig keeps maxOutputTokens."""
+    for k, v in src.items():
+        if isinstance(v, dict) and isinstance(dst.get(k), dict):
+            deep_merge(dst[k], v)
+        else:
+            dst[k] = v
+    return dst
+
+
 def build_request(fmt, base_url, model, api_key, history, max_tokens, extra_body):
     """Return (url, headers, json_body) for one streaming request.
 
@@ -211,7 +221,7 @@ def build_request(fmt, base_url, model, api_key, history, max_tokens, extra_body
     else:
         raise ValueError(fmt)
     if extra_body:
-        body.update(extra_body)
+        deep_merge(body, extra_body)
     return url, headers, body
 
 

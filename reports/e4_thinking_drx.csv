@@ -1,0 +1,5 @@
+session,label,scope,packets,requests,promotions,span_s,active_s,drx_s,promotion_s,idle_s,radio_on_s,energy_j,req_added_ttft_ms_avg,req_delay_mean_ms_avg,req_delay_p95_ms_avg,req_delayed_pkt_pct_avg,req_energy_j_avg,req_stream_s_avg
+20261202_235040_e4p_think_min,gemini/gemini-3.5-flash,llm,147,3,1,40.61,5.57,31.41,0.26,3.38,7.21,7.25,210.83,35.65,169.92,41.67,2.412,3.739
+20261202_235125_e4p_think_default,gemini/gemini-3.5-flash,llm,154,3,1,54.63,4.31,46.7,0.26,3.37,6.26,6.3,121.3,31.95,171.74,24.87,2.095,8.416
+20261202_235217_e4p_think_show,gemini/gemini-3.5-flash,llm,173,3,1,55.36,5.79,45.93,0.26,3.37,7.88,7.92,46.3,39.09,178.1,29.6,2.637,8.655
+20261202_235310_e4p_think_high_show,gemini/gemini-3.5-flash,llm,191,3,1,59.6,6.61,49.36,0.26,3.37,8.88,8.92,146.43,45.88,236.9,36.57,2.968,10.07
