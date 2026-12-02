@@ -1,0 +1,8 @@
+# One prompt per line. Lines starting with # are ignored; use \n for a newline.
+# Mix of short / medium / long outputs so streams of different lengths get recorded.
+Reply with exactly one word: hello.
+用三句話解釋什麼是 LTE 的 DRX（Discontinuous Reception）。
+Write a 150-word summary of how TCP congestion control works.
+寫一篇約 500 字的短文，介紹 5G NR 與 LTE 在省電機制上的差異。
+Write a Python function that parses Server-Sent Events from a byte stream, with comments.
+List 20 common Linux networking commands, one line each with a short description.

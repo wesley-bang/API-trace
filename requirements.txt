@@ -1,0 +1,4 @@
+httpx[http2]==0.28.1
+numpy>=2.0
+pandas>=2.2
+matplotlib>=3.9

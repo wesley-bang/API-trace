@@ -1,0 +1,6 @@
+session,label,scope,packets,requests,promotions,span_s,active_s,drx_s,promotion_s,idle_s,radio_on_s,energy_j,req_added_ttft_ms_avg,req_delay_mean_ms_avg,req_delay_p95_ms_avg,req_delayed_pkt_pct_avg,req_energy_j_avg,req_stream_s_avg
+20261202_212235_e2b_code_claude-haiku-5-5,anthropic/claude-haiku-5-5,llm,1791,3,3,84.19,23.38,46.4,0.78,13.63,25.89,26.0,726.73,73.77,584.17,11.97,8.663,21.593
+20261202_212357_e2b_code_claude-opus-5-5,anthropic/claude-opus-5-5,llm,2896,3,4,158.3,77.63,49.36,1.04,30.27,80.68,80.79,873.87,26.61,124.62,6.0,26.926,46.3
+20261202_212633_e2b_code_gpt-5.5,openai/gpt-5.5,llm,3540,3,4,168.44,28.88,45.55,1.04,92.98,32.22,32.14,925.63,56.34,449.17,10.77,10.708,49.681
+20261202_212919_e2b_code_gemini-3.5-flash,gemini/gemini-3.5-flash,llm,432,3,4,91.79,18.75,48.14,1.04,23.86,22.11,22.24,1199.0,107.26,746.21,34.0,7.41,24.134
+20261202_213049_e2b_tcp_gemini-pro-latest,gemini/gemini-pro-latest,llm,113,3,2,65.7,1.97,41.93,0.52,21.29,4.1,4.14,458.9,160.57,410.65,49.73,1.376,15.438

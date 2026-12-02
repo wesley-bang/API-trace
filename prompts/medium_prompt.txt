@@ -1,0 +1,2 @@
+# ~300-character answer: long enough for stable per-event statistics
+寫一段約 300 字的說明，介紹 LTE 的 DRX 如何幫手機省電。

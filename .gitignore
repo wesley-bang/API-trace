@@ -1,0 +1,12 @@
+# secrets
+.env
+# recordings: pcaps, TLS key logs and traces may contain keys or private traffic
+captures/
+*.pcap
+*.pcapng
+*.etl
+sslkeys*.log
+# environment
+.venv/
+__pycache__/
+朋友作法.md

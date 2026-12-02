@@ -1,0 +1,6 @@
+session,provider,model,resolved,requests,ok,no_text,truncated,ttfb_ms,ttft_ms,total_ms,event_gap_p50_ms,event_gap_p90_ms,chars_per_text_event,body_bytes_per_char,text_chars_per_s,output_tokens,drx_added_ttft_ms,drx_delay_mean_ms,drx_delay_p95_ms,drx_delayed_pkt_pct,drx_energy_j
+20261202_212235_e2b_code_claude-haiku-5-5,anthropic,claude-haiku-5-5,claude-haiku-5-5,3,3,0,0,543.58,12902.29,20624.43,21.53,22.8,17.46,10.03,811.56,5013.0,682.3,48.54,479.91,12.5,8.45
+20261202_212357_e2b_code_claude-opus-5-5,anthropic,claude-opus-5-5,claude-opus-5-5,3,3,0,0,892.55,20709.98,47123.2,50.02,51.71,16.62,9.52,330.42,5145.0,857.5,26.93,185.84,6.5,26.67
+20261202_212633_e2b_code_gpt-5.5,openai,gpt-5.5,gpt-5.5-2026-04-23,3,3,0,0,40026.25,40062.46,50453.96,3.68,42.1,4.48,66.66,512.4,4022.0,924.4,46.43,438.12,9.8,10.77
+20261202_212919_e2b_code_gemini-3.5-flash,gemini,gemini-3.5-flash,gemini-3.6-flash,3,3,0,0,13992.99,13992.99,22716.24,122.11,192.35,99.59,7.37,725.88,3747.0,1395.0,128.32,911.31,33.3,7.58
+20261202_213049_e2b_tcp_gemini-pro-latest,gemini,gemini-pro-latest,gemini-3.1-pro-preview,3,3,0,0,8524.2,8524.2,9227.3,52.47,126.54,128.75,10.74,1200.33,1187.0,241.7,84.37,241.7,42.1,1.36
