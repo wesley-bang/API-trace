@@ -1,0 +1,5 @@
+session,provider,model,resolved,requests,ok,no_text,truncated,ttfb_ms,ttft_ms,total_ms,event_gap_p50_ms,event_gap_p90_ms,chars_per_text_event,body_bytes_per_char,text_chars_per_s,output_tokens,drx_added_ttft_ms,drx_delay_mean_ms,drx_delay_p95_ms,drx_delayed_pkt_pct,drx_energy_j
+20261203_002933_e4c_think_min,gemini,gemini-3.5-flash,gemini-3.6-flash,3,3,0,0,1266.18,1266.18,3164.42,140.43,221.74,33.33,14.22,237.67,329.0,18.3,56.66,209.97,47.6,2.33
+20261203_003010_e4c_think_default,gemini,gemini-3.5-flash,gemini-3.6-flash,3,3,0,0,8372.8,8372.8,9962.75,83.19,193.16,36.42,27.14,274.85,1300.0,290.4,88.12,290.52,36.0,2.58
+20261203_003105_e4c_think_show,gemini,gemini-3.5-flash,gemini-3.6-flash,3,3,0,0,1987.96,7520.78,9026.99,121.37,1480.71,35.17,36.66,280.17,1314.0,134.4,55.71,253.56,54.8,2.46
+20261203_003157_e4c_think_high_show,gemini,gemini-3.5-flash,gemini-3.6-flash,3,3,0,0,1880.11,7646.51,9095.39,124.52,1388.51,37.27,40.46,297.94,1328.0,0.0,38.05,205.04,30.8,4.51

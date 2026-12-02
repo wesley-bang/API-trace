@@ -9,4 +9,5 @@ sslkeys*.log
 # environment
 .venv/
 __pycache__/
+.claude/settings.local.json
 朋友作法.md
